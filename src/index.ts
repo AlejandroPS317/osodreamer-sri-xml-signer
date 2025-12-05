@@ -11,3 +11,4 @@ export * from "./sri/const/sri-urls";
 export * from "./sri/interfaces";
 export * from "./sri/exceptions";
 export * from "./generator/enums";
+export * from "./generator/const";

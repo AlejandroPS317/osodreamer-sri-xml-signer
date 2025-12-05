@@ -1,11 +1,13 @@
 import {
-  TAX_CODE_ENUM,
   CODIGO_RETENCION_ENUM,
   IMPUESTO_A_RETENER_ENUM,
+  TAX_CODE_ENUM,
 } from "../../enums";
 
 export interface InvoiceSriBuilder {
-  factura: FacturaInfo;
+  factura?: FacturaInfo;
+  notaCredito?: NotaCreditoInfo;
+  comprobanteRetencion?: ComprobanteRetencionInfo;
 }
 
 export interface FacturaInfo {
@@ -20,6 +22,58 @@ export interface FacturaInfo {
   retenciones: Retenciones;
 
   infoAdicional: InfoAdicional;
+}
+
+export interface NotaCreditoInfo {
+  $: {
+    id: string;
+    version: string;
+  };
+  infoTributaria: InfoTributaria;
+  infoNotaCredito: InfoNotaCredito;
+  detalles: Detalles;
+  infoAdicional: InfoAdicional;
+}
+
+export interface ComprobanteRetencionInfo {
+  $: {
+    id: string;
+    version: string;
+  };
+  infoTributaria: InfoTributaria;
+  infoCompRetencion: InfoRetencion;
+  impuestos: ImpuestosRetencion;
+  infoAdicional: InfoAdicional;
+}
+
+export interface InfoNotaCredito extends InfoFactura {
+  codDocModificado: string;
+  numDocModificado: string;
+  fechaEmisionDocSustento: string;
+  valorModificacion: string;
+  motivo: string;
+}
+
+export interface InfoRetencion {
+  fechaEmision: string;
+  dirEstablecimiento?: string;
+  obligadoContabilidad?: "SI" | "NO";
+  tipoIdentificacionSujetoRetenido: string;
+  razonSocialSujetoRetenido: string;
+  identificacionSujetoRetenido: string;
+  direccionSujetoRetenido?: string;
+  periodoFiscal: string;
+}
+
+export interface ImpuestosRetencion {
+  impuesto: ImpuestoRetencion[];
+}
+
+export interface ImpuestoRetencion {
+  codigo: IMPUESTO_A_RETENER_ENUM;
+  codigoPorcentaje: CODIGO_RETENCION_ENUM;
+  baseImponible: string;
+  valor: string;
 }
 export class Retenciones {
   retencion: Retencion[];

@@ -1,29 +1,30 @@
 // models/invoice.export class.ts
 
 import {
-  Digits,
-  IsArray,
-  IsDate,
-  IsEnum,
-  IsNumber,
-  IsNumericString,
-  IsOptional,
-  IsRequired,
-  IsString,
-  Length,
-  MaxDigits,
-  ValidateNested,
+    Digits,
+    IsArray,
+    IsDate,
+    IsEnum,
+    IsNumber,
+    IsNumericString,
+    IsOptional,
+    IsRequired,
+    IsString,
+    Length,
+    MaxDigits,
+    ValidateNested,
 } from "../../../lightweight-validator/decorators";
+import { documentTypeCodes } from "../../const";
 
 import {
-  ENV_ENUM,
-  TAX_CODE_ENUM,
-  CONTRIBUYENTE_RIMPE_ENUM,
-  OBLIGADO_CONTABILIDAD_ENUM,
-  PAYMENT_METHOD_CODE_ENUM,
-  IDENTIFICATION_CODE_ENUM,
-  CODIGO_RETENCION_ENUM,
-  IMPUESTO_A_RETENER_ENUM,
+    CODIGO_RETENCION_ENUM,
+    CONTRIBUYENTE_RIMPE_ENUM,
+    ENV_ENUM,
+    IDENTIFICATION_CODE_ENUM,
+    IMPUESTO_A_RETENER_ENUM,
+    OBLIGADO_CONTABILIDAD_ENUM,
+    PAYMENT_METHOD_CODE_ENUM,
+    TAX_CODE_ENUM,
 } from "../../enums";
 
 export class InfoTributariaModel {
@@ -79,6 +80,10 @@ export class InfoTributariaModel {
   @IsEnum(CONTRIBUYENTE_RIMPE_ENUM)
   @IsOptional()
   contribuyenteRimpe?: CONTRIBUYENTE_RIMPE_ENUM;
+
+  @IsEnum(documentTypeCodes)
+  @IsOptional()
+  codDoc?: typeof documentTypeCodes;
 }
 
 export class TotalImpuestoModel {
@@ -427,22 +432,138 @@ export class RetencionModel {
   valor: number;
 }
 
+// Modelo para impuestos en comprobantes de retención
+export class ImpuestoRetencionModel {
+  @IsEnum(IMPUESTO_A_RETENER_ENUM)
+  @IsRequired()
+  codigo: IMPUESTO_A_RETENER_ENUM;
+
+  @IsEnum(CODIGO_RETENCION_ENUM)
+  @IsRequired()
+  codigoPorcentaje: CODIGO_RETENCION_ENUM;
+
+  @IsNumber()
+  @MaxDigits(14)
+  @IsRequired()
+  baseImponible: number;
+
+  @IsNumber()
+  @MaxDigits(14)
+  @IsRequired()
+  valor: number;
+}
+
+export class ImpuestosRetencionModel {
+  @IsArray(() => ImpuestoRetencionModel)
+  @IsRequired()
+  impuesto: ImpuestoRetencionModel[];
+}
+
+export class InfoRetencionModel {
+  @IsDate()
+  @IsRequired()
+  fechaEmision: Date;
+
+  @IsString()
+  @Length({ max: 300 })
+  @IsOptional()
+  dirEstablecimiento?: string;
+
+  @IsEnum(OBLIGADO_CONTABILIDAD_ENUM)
+  @IsOptional()
+  obligadoContabilidad?: OBLIGADO_CONTABILIDAD_ENUM;
+
+  @IsEnum(IDENTIFICATION_CODE_ENUM)
+  @IsRequired()
+  tipoIdentificacionSujetoRetenido: IDENTIFICATION_CODE_ENUM;
+
+  @IsString()
+  @Length({ max: 300 })
+  @IsRequired()
+  razonSocialSujetoRetenido: string;
+
+  @IsString()
+  @Length({ max: 20 })
+  @IsRequired()
+  identificacionSujetoRetenido: string;
+
+  @IsString()
+  @Length({ max: 300 })
+  @IsOptional()
+  direccionSujetoRetenido?: string;
+
+  @IsString()
+  @Length({ max: 300 })
+  @IsRequired()
+  periodoFiscal: string;
+}
+
+export class InfoNotaCreditoModel extends InfoFacturaModel {
+  @IsString()
+  @Length({ exact: 2 })
+  @IsRequired()
+  codDocModificado: string; // Código del tipo de documento modificado (ej: '01' para factura)
+
+  @IsString()
+  @Length({ exact: 17 })
+  @IsRequired()
+  numDocModificado: string; // Número del documento modificado formato: XXX-XXX-XXXXXXXXX (17 caracteres con guiones)
+
+  @IsDate()
+  @IsRequired()
+  fechaEmisionDocSustento: Date;
+
+  // totalSinImpuestos se hereda de InfoFacturaModel
+
+  @IsNumber()
+  @MaxDigits(14)
+  @IsRequired()
+  valorModificacion: number;
+
+  @IsString()
+  @Length({ max: 300 })
+  @IsRequired()
+  motivo: string;
+}
+
 export class ComprobanteModel {
+  @IsNumber()
+  @IsOptional()
+  tipoDocumento?: number; // 1=factura, 4=notaCredito, 7=comprobanteRetencion
+
   @ValidateNested(() => InfoTributariaModel)
   @IsRequired()
   infoTributaria: InfoTributariaModel;
 
+  // Para facturas y notas de crédito
   @ValidateNested(() => InfoFacturaModel)
-  @IsRequired()
-  infoFactura: InfoFacturaModel;
+  @IsOptional()
+  infoFactura?: InfoFacturaModel;
 
+  // Para notas de crédito
+  @ValidateNested(() => InfoNotaCreditoModel)
+  @IsOptional()
+  infoNotaCredito?: InfoNotaCreditoModel;
+
+  // Para comprobantes de retención
+  @ValidateNested(() => InfoRetencionModel)
+  @IsOptional()
+  infoRetencion?: InfoRetencionModel;
+
+  // Para facturas y notas de crédito
   @ValidateNested(() => DetallesModel)
-  @IsRequired()
-  detalles: DetallesModel;
+  @IsOptional()
+  detalles?: DetallesModel;
 
+  // Para comprobantes de retención
   @ValidateNested(() => RetencionesModel)
   @IsOptional()
   retenciones?: RetencionesModel;
+
+  // Para comprobantes de retención (impuestos)
+  @ValidateNested(() => ImpuestosRetencionModel)
+  @IsOptional()
+  impuestos?: ImpuestosRetencionModel;
 
   @ValidateNested(() => InfoAdicionalModel)
   @IsOptional()
